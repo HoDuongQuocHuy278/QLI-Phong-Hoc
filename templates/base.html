@@ -1,0 +1,53 @@
+<!-- e:\pythonHuy - Copy\HethongTinhoc\templates\base.html -->
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Hệ thống Dạy học Tin học{% endblock %}</title>
+    <!-- Phông chữ Icon từ FontAwesome (CDN miễn phí) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+
+    <!-- Header Navigation -->
+    <nav class="navbar">
+        <a href="{{ url_for('home') }}" class="nav-brand">
+            <i class="fa-solid fa-graduation-cap"></i> Flipped Classroom
+        </a>
+        
+        <div class="nav-links">
+            {% if session.get('user_id') %}
+                <span style="color: var(--text-muted);">
+                    <i class="fa-solid fa-user-circle"></i> {{ session.get('role') }}
+                </span>
+                <a href="{{ url_for('logout') }}" class="btn btn-danger" style="padding: 0.5rem 1rem; font-size: 0.9rem;">
+                    <i class="fa-solid fa-sign-out-alt"></i> Đăng xuất
+                </a>
+            {% else %}
+                <a href="{{ url_for('login') }}">Đăng nhập</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="container animate-fade-in">
+        <!-- Display Flash Messages (Alerts) -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}
+        <!-- Content will be injected here -->
+        {% endblock %}
+    </main>
+
+</body>
+</html>

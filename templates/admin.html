@@ -1,0 +1,270 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="glass-panel animate-fade-in" style="margin-bottom: 2rem;">
+    <h1><i class="fa-solid fa-user-shield"></i> Trang Quản Trị Hệ Thống</h1>
+    <p>Chào mừng, <strong>{{ current_user.FullName }}</strong>. Quản lý tài khoản, phòng học và học viên.</p>
+</div>
+
+<div class="dashboard-grid">
+    <!-- User Management Section -->
+    <div class="glass-panel animate-fade-in" style="animation-delay: 0.1s;">
+        <h3><i class="fa-solid fa-users"></i> Quản Lý Tài Khoản</h3>
+        <form action="{{ url_for('admin_add_user') }}" method="POST" style="margin-top: 1rem;">
+            <div class="form-group">
+                <label>Tên đăng nhập</label>
+                <input type="text" name="username" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label>Mật khẩu</label>
+                <input type="password" name="password" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label>Họ và Tên</label>
+                <input type="text" name="fullname" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label>Vai trò</label>
+                <select name="role" class="form-control" required>
+                    <option value="Student">Học sinh</option>
+                    <option value="Teacher">Giáo viên</option>
+                    <option value="Admin">Quản trị viên</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%;"><i class="fa-solid fa-user-plus"></i>
+                Thêm Tài Khoản</button>
+        </form>
+    </div>
+
+    <!-- Class/Room Management Section -->
+    <div class="glass-panel animate-fade-in" style="animation-delay: 0.2s;">
+        <h3><i class="fa-solid fa-chalkboard-user"></i> Cấu Hình Phòng Học (Room)</h3>
+        <form action="{{ url_for('admin_create_class') }}" method="POST" style="margin-top: 1rem;">
+            <div class="form-group">
+                <label>Môn học (Subject)</label>
+                <select name="course_id" class="form-control" required>
+                    {% for c in courses %}
+                    <option value="{{ c.CourseID }}">{{ c.CourseName }} ({{ c.CourseCode }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Số hiệu lớp (Room ID)</label>
+                <input type="text" name="classname" class="form-control" placeholder="Ví dụ: 01, 02" required>
+            </div>
+            <div class="form-group">
+                <label>Giáo viên phụ trách</label>
+                <select name="teacher_id" class="form-control" required>
+                    {% for u in users if u.Role == 'Teacher' %}
+                    <option value="{{ u.UserID }}">{{ u.FullName }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="btn btn-secondary" style="width: 100%;"><i
+                    class="fa-solid fa-school-circle-check"></i> Tạo Phòng & Gán GV</button>
+        </form>
+    </div>
+
+    <!-- Student Enrollment Management -->
+    <div class="glass-panel animate-fade-in" style="animation-delay: 0.3s; grid-column: span 2;">
+        <h3><i class="fa-solid fa-user-graduate"></i> Quản Lý Ghi Danh & Chuyển Lớp</h3>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 1rem;">
+            <!-- Simple Enrollment Form -->
+            <div>
+                <h4 style="margin-bottom: 1rem;"><i class="fa-solid fa-plus"></i> Ghi danh mới</h4>
+                <form action="{{ url_for('admin_enroll_student') }}" method="POST" id="enroll-form">
+                    <div class="form-group">
+                        <label>Tìm kiếm học sinh</label>
+                        <input type="text" id="student_search" class="form-control" list="student_list"
+                            placeholder="Gõ để tìm tên hoặc username..." required>
+                        <datalist id="student_list">
+                            {% for u in users if u.Role == 'Student' %}
+                            <option data-id="{{ u.UserID }}" value="{{ u.FullName }} ({{ u.Username }})">
+                                {% endfor %}
+                        </datalist>
+                        <input type="hidden" name="student_id" id="hidden_student_id">
+                    </div>
+                    <div class="form-group">
+                        <label>Chọn phòng học</label>
+                        <select name="class_id" class="form-control" required>
+                            {% for c in classes %}
+                            <option value="{{ c.ClassID }}">{{ c.ClassName }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">Ghi danh</button>
+                </form>
+            </div>
+
+            <!-- Transfer Room Form -->
+            <div>
+                <h4 style="margin-bottom: 1rem;"><i class="fa-solid fa-right-left"></i> Chuyển lớp</h4>
+                <form action="{{ url_for('admin_move_student') }}" method="POST" id="move-form">
+                    <div class="form-group">
+                        <label>Tìm kiếm học sinh</label>
+                        <input type="text" id="move_student_search" class="form-control" list="move_student_list"
+                            placeholder="Gõ để tìm tên học sinh..." required>
+                        <datalist id="move_student_list">
+                            {% for u in users if u.Role == 'Student' %}
+                            <option data-id="{{ u.UserID }}" value="{{ u.FullName }} ({{ u.Username }})">
+                                {% endfor %}
+                        </datalist>
+                        <input type="hidden" name="student_id" id="hidden_move_student_id">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Lớp học hiện tại</label>
+                        <select name="old_class_id" id="old_class_id" class="form-control" required disabled>
+                            <option value="">-- Chọn học sinh trước --</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Lớp muốn chuyển đến (Cùng môn)</label>
+                        <select name="new_class_id" id="new_class_id" class="form-control" required disabled>
+                            <option value="">-- Chọn lớp hiện tại trước --</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn btn-secondary" style="width: 100%;">Thực hiện chuyển</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Enrollment Table -->
+        <h4 style="margin-top: 2rem; margin-bottom: 1rem;"><i class="fa-solid fa-table-list"></i> Danh sách ghi danh
+            hiện tại</h4>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Học sinh</th>
+                        <th>Phòng học</th>
+                        <th>Ngày tham gia</th>
+                        <th>Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for e in enrollments %}
+                    {% set student = user_map[e.StudentID] %}
+                    {% set cls = class_map[e.ClassID] %}
+                    <tr>
+                        <td><strong>{{ student.FullName }}</strong> ({{ student.Username }})</td>
+                        <td><span class="badge badge-approved">{{ cls.ClassName }}</span></td>
+                        <td>{{ e.JoinDate.strftime('%d/%m/%Y') }}</td>
+                        <td>
+                            <a href="{{ url_for('admin_unenroll_student', id=e.EnrollmentID) }}"
+                                class="badge badge-rejected" style="text-decoration: none;"
+                                onclick="return confirm('Bạn có chắc muốn xóa học sinh này khỏi lớp?')">
+                                <i class="fa-solid fa-user-minus"></i> Xóa
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Data from Backend
+    const enrollmentsData = {{ enrollments_data | tojson }};
+    const classesData = {{ classes_data | tojson }};
+
+    // Logic to sync searchable inputs with hidden IDs
+    function setupSearchSync(inputId, listId, hiddenId, onSelectCallback) {
+        const input = document.getElementById(inputId);
+        const list = document.getElementById(listId);
+        const hidden = document.getElementById(hiddenId);
+
+        input.addEventListener('change', function () {
+            const val = input.value;
+            const opts = list.childNodes;
+            let found = false;
+            let selectedId = "";
+            for (let i = 0; i < opts.length; i++) {
+                if (opts[i].value === val || (opts[i].value && opts[i].value.trim() === val.trim())) {
+                    selectedId = opts[i].getAttribute('data-id');
+                    hidden.value = selectedId;
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                hidden.value = "";
+            }
+            if (onSelectCallback) onSelectCallback(hidden.value);
+        });
+
+        input.closest('form').addEventListener('submit', function (e) {
+            if (!hidden.value) {
+                alert('Vui lòng chọn một học sinh hợp lệ từ danh sách gợi ý.');
+                e.preventDefault();
+            }
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        // 1. Setup New Enrollment Search
+        setupSearchSync('student_search', 'student_list', 'hidden_student_id');
+
+        // 2. Setup Move Student Search and Logic
+        const oldClassSelect = document.getElementById('old_class_id');
+        const newClassSelect = document.getElementById('new_class_id');
+
+        setupSearchSync('move_student_search', 'move_student_list', 'hidden_move_student_id', function (studentId) {
+            // Reset selects
+            oldClassSelect.innerHTML = '<option value="">-- Chọn lớp học --</option>';
+            oldClassSelect.disabled = !studentId;
+            newClassSelect.innerHTML = '<option value="">-- Chọn lớp hiện tại trước --</option>';
+            newClassSelect.disabled = true;
+
+            if (studentId) {
+                const studentEnrollments = enrollmentsData.filter(e => e.student_id == studentId);
+                if (studentEnrollments.length === 0) {
+                    oldClassSelect.innerHTML = '<option value="">Học sinh chưa vào lớp nào</option>';
+                    oldClassSelect.disabled = true;
+                } else {
+                    studentEnrollments.forEach(e => {
+                        const opt = document.createElement('option');
+                        opt.value = e.class_id;
+                        opt.textContent = e.class_name;
+                        oldClassSelect.appendChild(opt);
+                    });
+                }
+            }
+        });
+
+        oldClassSelect.addEventListener('change', function () {
+            const oldClassId = this.value;
+            newClassSelect.innerHTML = '<option value="">-- Chọn lớp mới --</option>';
+            newClassSelect.disabled = !oldClassId;
+
+            if (oldClassId) {
+                const currentClassInfo = classesData.find(c => c.id == oldClassId);
+                if (currentClassInfo) {
+                    // Filter classes with the SAME course_id but DIFFERENT class_id
+                    const sameSubjectClasses = classesData.filter(c =>
+                        c.course_id == currentClassInfo.course_id && c.id != oldClassId
+                    );
+
+                    if (sameSubjectClasses.length === 0) {
+                        newClassSelect.innerHTML = '<option value="">Không có lớp khác cùng môn</option>';
+                        newClassSelect.disabled = true;
+                    } else {
+                        sameSubjectClasses.forEach(c => {
+                            const opt = document.createElement('option');
+                            opt.value = c.id;
+                            opt.textContent = c.name;
+                            newClassSelect.appendChild(opt);
+                        });
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

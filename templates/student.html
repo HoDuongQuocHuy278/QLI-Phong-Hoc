@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+
+{% block title %}Student Hub{% endblock %}
+
+{% block content %}
+<div class="glass-panel animate-fade-in"
+    style="margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center;">
+    <div>
+        <h1><i class="fa-solid fa-graduation-cap"></i> Góc Học Tập</h1>
+        <p>Chào mừng bạn, <strong>{{ current_user.FullName }}</strong>. Vui lòng chọn lớp học để xem nội dung.</p>
+    </div>
+    {% if active_class_id %}
+    <div class="badge badge-approved" style="font-size: 1.1rem; padding: 0.8rem 1.5rem;">
+        <i class="fa-solid fa-school"></i> Đang học tại lớp: {{ active_class_id }}
+    </div>
+    {% endif %}
+</div>
+
+<div class="dashboard-grid">
+    <!-- Room Selection -->
+    <div class="glass-panel animate-fade-in" style="animation-delay: 0.1s;">
+        <h3><i class="fa-solid fa-list-ul"></i> Danh Sách Lớp Học</h3>
+        <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1rem;">Mỗi lớp là một phòng học khác nhau
+            (Mã môn).</p>
+        <div style="display: flex; flex-direction: column; gap: 0.8rem; margin-top: 1rem;">
+            {% for c in classes %}
+            <a href="{{ url_for('student_dashboard', class_id=c.ClassID) }}"
+                class="course-card {% if active_class_id == c.ClassID %}active-room{% endif %}"
+                style="text-decoration: none; display: block; border: 2px solid {% if active_class_id == c.ClassID %}var(--primary){% else %}transparent{% endif %};">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <h4 style="margin:0;">{{ c.ClassName }}</h4>
+                    <span style="font-size: 0.75rem;">Môn ID: {{ c.CourseID }}</span>
+                </div>
+            </a>
+            {% else %}
+            <div class="alert alert-info">Bạn chưa tham gia lớp học nào.</div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Materials list -->
+    <div class="glass-panel animate-fade-in" style="animation-delay: 0.15s;">
+        <h3><i class="fa-solid fa-file-pdf"></i> Học Liệu Phòng Học</h3>
+        <div style="display: flex; flex-direction: column; gap: 1rem; margin-top: 1rem;">
+            {% for m in materials %}
+            <div class="course-card" style="display: flex; justify-content: space-between; align-items: center;">
+                <div style="flex: 1;">
+                    <h4>{{ m.Title }}</h4>
+                    <p style="font-size: 0.85rem; color: var(--text-muted);">{{ m.Description if m.Description else 'Tài
+                        liệu hướng dẫn' }}</p>
+                </div>
+                <a href="{{ url_for('download_file', filename=m.FileURL) }}" class="btn btn-secondary"
+                    style="font-size: 0.85rem; padding: 0.5rem 1rem;" target="_blank">
+                    <i class="fa-solid fa-download"></i> Tải Về
+                </a>
+            </div>
+            {% else %}
+            <p style="text-align: center; color: var(--text-muted);">Phòng học này chưa có học liệu.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Assignments -->
+    <div class="glass-panel animate-fade-in" style="animation-delay: 0.2s;">
+        <h3><i class="fa-solid fa-clipboard-check"></i> Bài Tập Cần Hoàn Thành</h3>
+        <div style="display: flex; flex-direction: column; gap: 1rem; margin-top: 1rem;">
+            {% for a in assignments %}
+            {% set sub = my_submissions.get(a.AssignmentID) %}
+            <div class="course-card"
+                style="border-right: 5px solid {% if sub %}var(--success){% elif now > a.DueDate %}var(--danger){% else %}var(--warning){% endif %};">
+                <div
+                    style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
+                    <div>
+                        <h4 style="color: var(--primary);">{{ a.Title }}</h4>
+                        <span
+                            class="badge {% if now > a.DueDate and not sub %}badge-rejected{% else %}badge-pending{% endif %}">
+                            Hạn nộp: {{ a.DueDate.strftime('%d/%m/%Y %H:%M') }}
+                        </span>
+                    </div>
+                    {% if a.FileURL %}
+                    <a href="{{ url_for('download_file', filename=a.FileURL) }}" class="badge badge-approved"
+                        target="_blank" style="text-decoration: none;">
+                        <i class="fa-solid fa-file-arrow-down"></i> Hướng dẫn.{{ a.FileURL.split('.')[-1] }}
+                    </a>
+                    {% endif %}
+                </div>
+                <p style="font-size: 0.9rem; margin-bottom: 1rem;">{{ a.Description if a.Description else 'Hãy làm bài
+                    tập này.' }}</p>
+
+                {% if sub %}
+                <div class="alert alert-success" style="padding: 0.8rem; margin: 0;">
+                    <i class="fa-solid fa-circle-check"></i> <strong>Đã nộp bài!</strong><br>
+                    <span style="font-size: 0.85rem;">
+                        <strong>Thời gian:</strong> {{ sub.SubmitDate.strftime('%d/%m/%Y %H:%M') }}<br>
+                        <strong>Tên file:</strong> {{ sub.FileURL.split('_')[-1] }}
+                    </span>
+                </div>
+                {% elif now > a.DueDate %}
+                <div class="alert alert-danger" style="margin: 0;">
+                    <i class="fa-solid fa-clock-rotate-left"></i> <strong>Đã quá hạn nộp bài.</strong>
+                </div>
+                {% else %}
+                <form action="{{ url_for('student_submit_assignment') }}" method="POST" enctype="multipart/form-data"
+                    style="display: flex; gap: 0.5rem; align-items: center; background: #f1f5f9; padding: 0.8rem; border-radius: 8px;">
+                    <input type="hidden" name="assignment_id" value="{{ a.AssignmentID }}">
+                    <input type="file" name="file" class="form-control" style="font-size: 0.85rem;" required>
+                    <button type="submit" class="btn btn-primary" style="padding: 0.4rem 0.8rem; flex-shrink: 0;"><i
+                            class="fa-solid fa-paper-plane"></i> Nộp</button>
+                </form>
+                {% endif %}
+            </div>
+            {% else %}
+            <div class="alert alert-success">Phòng học này chưa có bài tập nào.</div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<style>
+    .active-room {
+        background: rgba(37, 99, 235, 0.05);
+    }
+</style>
+{% endblock %}

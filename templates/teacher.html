@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% block title %}Teacher Dashboard{% endblock %}
+
+{% block content %}
+<div class="glass-panel animate-fade-in"
+    style="margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center;">
+    <div>
+        <h1><i class="fa-solid fa-chalkboard-user"></i> Khu Vực Giáo Viên</h1>
+        <p>Chào mừng, Cô/Thầy <strong>{{ current_user.FullName }}</strong>.</p>
+    </div>
+    {% if current_class %}
+    <div class="badge badge-approved" style="font-size: 1.1rem; padding: 0.8rem 1.5rem;">
+        <i class="fa-solid fa-hotel"></i> Đang ở phòng: {{ current_class.ClassName }}
+    </div>
+    {% endif %}
+</div>
+
+<div class="dashboard-grid">
+    <!-- Room Selection (Sidebar-like) -->
+    <div class="glass-panel animate-fade-in" style="animation-delay: 0.1s;">
+        <h3><i class="fa-solid fa-door-open"></i> Chọn Lớp Học (Room)</h3>
+        <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1rem;">Nhấn vào lớp để quản lý học liệu và
+            bài tập của lớp đó.</p>
+
+        <div style="display: flex; flex-direction: column; gap: 0.8rem; margin-top: 1rem;">
+            {% for c in classes %}
+            <a href="{{ url_for('teacher_dashboard', class_id=c.ClassID) }}"
+                class="course-card {% if active_class_id == c.ClassID %}active-room{% endif %}"
+                style="text-decoration: none; display: block; border: 2px solid {% if active_class_id == c.ClassID %}var(--primary){% else %}transparent{% endif %}; transition: 0.3s;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <h4 style="margin:0;">Lớp: {{ c.ClassName }}</h4>
+                    <i class="fa-solid fa-chevron-right"></i>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Upload Section -->
+    <div class="glass-panel animate-fade-in" style="animation-delay: 0.2s;">
+        {% if current_class %}
+        <h3><i class="fa-solid fa-plus-circle"></i> Đăng Bài Cho Lớp {{ current_class.ClassName }}</h3>
+
+        <!-- Post Lesson & Materials -->
+        <form action="{{ url_for('teacher_create_lesson') }}" method="POST" enctype="multipart/form-data"
+            style="margin-top: 1rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); margin-bottom: 1.5rem;">
+            <input type="hidden" name="class_id" value="{{ active_class_id }}">
+            <h4 style="color: var(--primary); margin-bottom: 1rem;"><i class="fa-solid fa-book-open"></i> Tạo Bài Giảng
+                & Tài Liệu</h4>
+            <div class="form-group">
+                <label>Tiêu đề bài học</label>
+                <input type="text" name="title" class="form-control" placeholder="Ví dụ: Bài 2: Biến và Kiểu dữ liệu"
+                    required>
+            </div>
+            <div class="form-group">
+                <label>Nội dung tóm tắt</label>
+                <textarea name="content" class="form-control" rows="2"></textarea>
+            </div>
+            <div class="form-group">
+                <label>Học liệu đính kèm (Có thể chọn nhiều file)</label>
+                <input type="file" name="files" class="form-control" multiple>
+                <small style="color: var(--text-muted);">Hỗ trợ: PDF, DOCX, XLSX, Ảnh...</small>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%;"><i class="fa-solid fa-paper-plane"></i>
+                Đăng Bài Giảng</button>
+        </form>
+
+        <!-- Post Assignment -->
+        <form action="{{ url_for('teacher_create_assignment') }}" method="POST" enctype="multipart/form-data">
+            <input type="hidden" name="class_id" value="{{ active_class_id }}">
+            <h4 style="color: var(--secondary); margin-bottom: 1rem;"><i class="fa-solid fa-pencil"></i> Giao Bài Tập
+            </h4>
+            <div class="form-group">
+                <label>Gắn vào bài học:</label>
+                <select name="lesson_id" class="form-control" required>
+                    {% for l in lessons %}
+                    <option value="{{ l.LessonID }}">{{ l.Title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Tiêu đề bài tập</label>
+                <input type="text" name="title" class="form-control" placeholder="Ví dụ: Thực hành Python buổi 1"
+                    required>
+            </div>
+            <div class="form-group">
+                <label>Hạn nộp (Ngày & Giờ)</label>
+                <input type="datetime-local" name="due_date" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label>File hướng dẫn (Tùy chọn)</label>
+                <input type="file" name="file" class="form-control">
+            </div>
+            <button type="submit" class="btn btn-secondary" style="width: 100%;"><i
+                    class="fa-solid fa-calendar-plus"></i> Giao Bài Tập</button>
+        </form>
+        {% else %}
+        <div class="alert alert-info">Vui lòng chọn một lớp học bên trái để bắt đầu đăng bài.</div>
+        {% endif %}
+    </div>
+
+    <!-- Room Content List -->
+    <div class="glass-panel animate-fade-in" style="animation-delay: 0.3s;">
+        <h3><i class="fa-solid fa-boxes-stacked"></i> Nội Dung Đã Đăng</h3>
+
+        <div style="margin-top: 1.5rem;">
+            {% for l in lessons %}
+            <div class="course-card" style="margin-bottom: 1rem; border-left: 4px solid var(--primary);">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <h4 style="margin:0;">{{ l.Title }}</h4>
+                    <a href="{{ url_for('teacher_delete_lesson', lesson_id=l.LessonID) }}" class="badge badge-rejected"
+                        onclick="return confirm('Bạn có chắc muốn xóa bài giảng này và tất cả file đính kèm?')"
+                        style="text-decoration: none;">
+                        <i class="fa-solid fa-trash"></i> Xóa
+                    </a>
+                </div>
+                <p style="font-size: 0.9rem; margin: 0.5rem 0;">{{ l.Content }}</p>
+                <!-- Show associated assignments linked to this lesson in this room -->
+                {% for a in assignments if a.LessonID == l.LessonID %}
+                <div
+                    style="margin-top: 0.5rem; padding: 0.5rem; background: rgba(255,255,255,0.5); border-radius: 5px; display: flex; justify-content: space-between; align-items: center;">
+                    <div style="font-size: 0.85rem;">
+                        <strong>Bài tập:</strong> {{ a.Title }}<br>
+                        <span class="badge badge-pending">Hạn: {{ a.DueDate.strftime('%d/%m/%Y %H:%M') }}</span>
+                    </div>
+                    <a href="{{ url_for('teacher_delete_assignment', id=a.AssignmentID) }}"
+                        style="color: var(--danger); font-size: 0.8rem;" onclick="return confirm('Xóa bài tập này?')"><i
+                            class="fa-solid fa-circle-xmark"></i></a>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p style="text-align: center; color: var(--text-muted);">Chưa có nội dung nào trong phòng này.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<style>
+    .active-room {
+        background: rgba(37, 99, 235, 0.05);
+    }
+
+    .course-card:hover {
+        transform: translateX(5px);
+    }
+</style>
+{% endblock %}

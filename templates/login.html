@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Đăng nhập Hệ thống{% endblock %}
+
+{% block content %}
+<div class="login-container">
+    <div class="glass-panel login-card animate-fade-in">
+        <i class="fa-solid fa-graduation-cap login-icon"></i>
+        <h2>Flipped Classroom</h2>
+        <p>Hệ thống hỗ trợ dạy học Tin học</p>
+
+        <form method="POST" action="{{ url_for('login') }}">
+            <div class="form-group" style="text-align: left;">
+                <label class="form-label" for="username"><i class="fa-regular fa-user"></i> Tên đăng nhập</label>
+                <input type="text" id="username" name="username" class="form-control" placeholder="Nhập tên đăng nhập"
+                    required>
+            </div>
+
+            <div class="form-group" style="text-align: left;">
+                <label class="form-label" for="password"><i class="fa-solid fa-lock"></i> Mật khẩu</label>
+                <input type="password" id="password" name="password" class="form-control" placeholder="Nhập mật khẩu"
+                    required>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+                <i class="fa-solid fa-arrow-right-to-bracket"></i> Đăng nhập
+            </button>
+        </form>
+
+        <div style="margin-top: 1.5rem; font-size: 0.85rem; color: var(--text-muted);">
+            Demo Role Accounts:<br>
+            admin / 123456 | teacher1 / 123456 | student1 / 123456
+        </div>
+    </div>
+</div>
+{% endblock %}
